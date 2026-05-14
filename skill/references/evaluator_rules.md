@@ -2,7 +2,7 @@
 
 The `/goal` evaluator is a small fast model (default Haiku) with **no tool access**. It can only judge completion from what Claude has surfaced in the transcript. These eight checks define an evaluator-safe goal.
 
-Source: `https://code.claude.com/docs/en/goal` (verified 2026-05-13, Claude Code v2.1.139).
+Source: `https://code.claude.com/docs/en/goal` (verified 2026-05-14, Claude Code v2.1.139).
 
 Modes 1 and 2 both apply these checks: Mode 1 as a validation pass before returning a generated goal; Mode 2 as the canonical audit.
 
@@ -53,6 +53,20 @@ The goal must explicitly remind Claude to print proof. Look for `SURFACE PROOF`,
 
 Only one goal per session. Detect bundled parallel objectives (e.g., "ship the auth refactor AND migrate the payments service"). When detected, recommend `/batch` instead.
 
+### 9. Plan-pointer integrity (powered variant only)
+
+Applies only when the audited `/goal` references a plan file (heuristic: the condition mentions `docs/superpowers/plans/` or the phrase "execute plan ... all checkboxes"). Skip otherwise. Four sub-checks:
+
+- **9a. Path resolvable.** The plan file at the cited path exists from cwd.
+- **9b. Standard header.** First 5 lines of the plan contain `REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development` (or `executing-plans`).
+- **9c. Has tasks.** `grep -c "^### Task " <path>` ≥ 1.
+- **9d. Has checkboxes.** `grep -c "^- \[ \]" <path>` ≥ 1.
+
+Verdict:
+- All four pass → ✅.
+- 9a or 9b fails → ❌ (goal will fail immediately; refuse to ship).
+- 9c or 9d fails → ⚠️ (goal trivially "succeeds" without doing anything).
+
 ---
 
 ## Surgical rewrite patterns
@@ -68,3 +82,6 @@ When a check fails, suggest the smallest possible fix — not a full regen.
 | Missing SURFACE PROOF | Append directive #10 from the template. |
 | Bundled objectives | Recommend `/batch` and offer to decompose via Mode 3. |
 | Over 4,000 chars | Apply the trimming priority in `references/template.md`. |
+| Plan path not found (9a) | Plan file not found at `<path>`. Either correct the path in the /goal condition or regenerate the plan with Build mode. |
+| Plan missing agentic header (9b) | Plan is missing the standard agentic header. Run Build mode Stage 2 to regenerate. |
+| Plan has no executable tasks (9c/9d) | Plan has no executable tasks. Run Build mode Stage 2 to regenerate. |
