@@ -6,20 +6,26 @@ Review an existing `/goal` block for evaluator-safety. Output a scored report wi
 
 Either:
 - A pasted `/goal` block in the user's message, or
-- A path to a file (e.g., `./goals/2026-05-13-auth-refactor.md`) — read the file and treat its contents as the goal block.
+- A path to a file (e.g., `./goals/2026-05-14-auth-refactor.md`) — read the file and treat its contents as the goal block.
 
 ## Required reads
 
-- `references/evaluator_rules.md` — the eight checks live here.
-- `references/template.md` — for the trimming priority if the user wants help with length.
+- `references/evaluator_rules.md` — checks 1–8, plus optional check #9 for powered goals.
+- `references/template.md` — for the trimming priority if length is over the cap.
 
 ## Flow
 
 ### Step 1: Acknowledge and locate
 
-Confirm what you're auditing. If a file path was given, read it and quote the first line of the goal back to the user so they see the same input you have.
+Confirm what you're auditing. If a file path was given, read it and quote the first line of the goal back to the user.
 
-### Step 2: Run the eight checks
+### Step 2: Detect variant
+
+Inspect the goal body:
+- If the condition mentions `docs/superpowers/plans/` or the phrase "execute plan ... all checkboxes" → **powered variant**. Run all 9 checks.
+- Otherwise → **standalone variant**. Run checks 1–8 only.
+
+### Step 3: Run the checks
 
 Apply each check from `references/evaluator_rules.md`. For every check, record:
 
@@ -27,50 +33,61 @@ Apply each check from `references/evaluator_rules.md`. For every check, record:
 - **Evidence:** the exact excerpt from the goal that triggered the verdict (or "absent" if missing).
 - **Surgical rewrite:** the smallest possible edit that flips the verdict to ✅. Use the rewrite patterns table at the bottom of `evaluator_rules.md`.
 
-### Step 3: Render the report
+### Step 4: Render the report
 
-Output in this exact structure:
+Output structure:
 
 ```markdown
 # /goal Audit Report
 
-**Score:** <N>/8 checks passing.
+**Variant:** powered | standalone
+**Score:** <N>/<TOTAL> checks passing.   (TOTAL is 9 for powered, 8 for standalone)
 **Verdict:** ✅ Ship it. / ⚠️ Fix recommended. / ❌ Do not run.
 
 ---
 
 ## 1. Length
-
 - **Verdict:** ✅ / ⚠️ / ❌
 - **Length:** <exact count> / 4,000 chars.
 - **Evidence:** <if over, quote the section that pushed it over>
-- **Rewrite:** <if needed, name which trim level to apply>
+- **Rewrite:** <if needed>
 
-## 2. Imperative first line
+[...checks 2 through 8...]
 
-- **Verdict:** ✅ / ⚠️ / ❌
-- **Evidence:** "<first line of goal>"
-- **Rewrite:** <if needed, the corrected first line>
-
-[…repeat for checks 3 through 8…]
+## 9. Plan-pointer integrity (powered only — omit section entirely for standalone)
+- **9a Path resolvable:** ✅/❌ — `<path>` <found / not found>
+- **9b Standard header:** ✅/❌
+- **9c Has tasks:** ✅/❌ — `<count>` task headers
+- **9d Has checkboxes:** ✅/❌ — `<count>` unchecked checkboxes
+- **Overall verdict:** ✅ / ⚠️ / ❌
+- **Rewrite:** <if needed>
 ```
 
-### Step 4: Verdict thresholds
+### Step 5: Verdict thresholds
 
-- `8/8`: ✅ Ship it.
-- `5–7 / 8`: ⚠️ Fix recommended. Apply the rewrites before running.
-- `0–4 / 8`: ❌ Do not run. Too many evaluator-blind criteria — the goal will loop without converging.
+| Variant | Score | Verdict |
+|---|---|---|
+| Powered | 9/9 | ✅ Ship it |
+| Powered | 6–8 / 9 | ⚠️ Fix recommended |
+| Powered | 0–5 / 9 | ❌ Do not run |
+| Standalone | 8/8 | ✅ Ship it |
+| Standalone | 5–7 / 8 | ⚠️ Fix recommended |
+| Standalone | 0–4 / 8 | ❌ Do not run |
 
-### Step 5: Offer next step
+### Step 6: Offer next step
 
 After the report, ask:
 
-> "Want me to apply the suggested rewrites and re-audit? (y/n)"
+> Want me to apply the suggested rewrites and re-audit? (y/n)
 
-If yes: apply each rewrite in order, then re-run Step 2. Stop when the score reaches 8/8 or no more rewrites apply.
+If yes:
+- For checks 1–8: apply the rewrite inline and re-run Steps 3–5.
+- For check 9 failures (9a/9b/9c/9d): the rewrites recommend re-running Build mode Stage 2, not an inline edit. Tell the user, then end.
+
+Repeat until the score reaches the max for the variant or no more rewrites apply.
 
 ## What this mode does NOT do
 
-- Does not regenerate the goal from scratch (use Mode 1 if the user wants a full rebuild).
+- Does not regenerate the goal from scratch (use Build mode if the user wants a full rebuild).
 - Does not execute the goal.
-- Does not save to disk unless the user explicitly asks ("save the audited goal to ./goals/<slug>.md").
+- Does not save to disk unless the user explicitly asks (`save the audited goal to ./goals/<slug>.md`).
