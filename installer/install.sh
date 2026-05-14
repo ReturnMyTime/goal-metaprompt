@@ -93,10 +93,9 @@ cat <<EOF
 Next: open Claude Code and say:
   "Help me write a /goal for ..."
 
-Three modes:
-  Generate  — "Build a /goal for [your task]"
-  Audit     — "Audit this /goal: [paste]"
-  Decompose — "This goal is too big — help me split it: [paste]"
+Two modes:
+  Build  — "Build a /goal for [your task]"
+  Audit  — "Audit this /goal: [paste]"
 
 Detailed mode docs are inside the skill at:
   $INSTALL_PATH/SKILL.md
